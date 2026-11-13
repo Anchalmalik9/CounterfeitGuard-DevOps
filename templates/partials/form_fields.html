@@ -1,0 +1,16 @@
+{# Renders every field of `form` with label, help text and errors #}
+{% if form.non_field_errors %}<ul class="messages"><li class="error">{{ form.non_field_errors|join:" " }}</li></ul>{% endif %}
+{% for field in form %}
+  {% if field.is_hidden %}{{ field }}{% else %}
+  <div class="field{% if field.errors %} has-error{% endif %}">
+    {% if field.field.widget.input_type == "checkbox" %}
+      <label>{{ field }} {{ field.label }}</label>
+    {% else %}
+      <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+      {% if field.field.widget.input_type == "radio" %}<div class="radio-list">{{ field }}</div>{% else %}{{ field }}{% endif %}
+    {% endif %}
+    {% if field.help_text %}<span class="help">{{ field.help_text|safe }}</span>{% endif %}
+    {{ field.errors }}
+  </div>
+  {% endif %}
+{% endfor %}

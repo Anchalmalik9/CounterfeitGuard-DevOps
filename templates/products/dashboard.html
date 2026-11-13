@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load cg_tags %}
+{% block title %}Brand dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ manufacturer.company_name }}</h1>
+    <p class="muted">{% if manufacturer.is_verified %}<span class="badge badge-ok">Verified brand</span>{% else %}<span class="badge badge-warn">Pending admin approval</span>{% endif %}
+      · Reg. {{ manufacturer.registration_number }}</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'products:create' %}">+ Add product</a>
+</div>
+
+<div class="grid grid-stats" style="margin-bottom:18px">
+  {% stat_card "Products" summary.products %}
+  {% stat_card "Units issued" summary.units %}
+  {% stat_card "Genuine scans" summary.genuine "ok" %}
+  {% stat_card "Suspicious scans" summary.suspicious "warn" %}
+  {% stat_card "Counterfeit attempts" summary.counterfeit "bad" %}
+</div>
+
+<div class="card" style="margin-bottom:18px">
+  <h3>Products</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Name</th><th>SKU</th><th>Units</th><th>Flagged</th><th>Status</th><th></th></tr>
+    {% for p in products %}
+    <tr>
+      <td><a href="{{ p.get_absolute_url }}">{{ p.name }}</a></td>
+      <td class="mono">{{ p.sku }}</td>
+      <td>{{ p.units_total }}</td>
+      <td>{% if p.units_flagged %}<span class="badge badge-warn">{{ p.units_flagged }}</span>{% else %}0{% endif %}</td>
+      <td>{% if p.is_active %}Active{% else %}Inactive{% endif %}</td>
+      <td><a class="btn btn-sm" href="{% url 'products:generate_units' p.pk %}">Generate</a></td>
+    </tr>
+    {% empty %}<tr><td colspan="6" class="muted">No products yet. <a href="{% url 'products:create' %}">Add your first product</a>.</td></tr>
+    {% endfor %}
+  </table></div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>⚠ Flagged units (possible clones)</h3>
+    <table>
+      {% for u in flagged_units %}
+      <tr><td class="mono"><a href="{{ u.get_absolute_url }}">{{ u.serial_number }}</a></td><td>{{ u.product.name }}</td><td>{{ u.verify_count }} scans</td></tr>
+      {% empty %}<tr><td class="muted">Nothing flagged. 🎉</td></tr>{% endfor %}
+    </table>
+  </div>
+  <div class="card">
+    <h3>Recent verifications of your products</h3>
+    <table>
+      {% for s in recent_scans %}
+      <tr><td class="mono">{{ s.serial_entered }}</td>
+          <td><span class="badge badge-{{ s.result|badge_class }}">{{ s.get_result_display }}</span></td>
+          <td class="small muted">{{ s.location|default:s.ip_address }}</td>
+          <td class="small muted">{{ s.created_at|timesince }} ago</td></tr>
+      {% empty %}<tr><td class="muted">No scans yet.</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

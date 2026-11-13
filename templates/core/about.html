@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}About{% endblock %}
+{% block content %}
+<div class="card stack" style="max-width:780px">
+  <h1>About CounterfeitGuard</h1>
+  <p>Counterfeit goods – from fake medicines to cloned electronics – cost legitimate businesses billions and put consumers at risk. CounterfeitGuard is a web-based system that helps <strong>detect</strong> and <strong>mitigate</strong> counterfeit products.</p>
+  <h3>Detection</h3>
+  <ul>
+    <li>Every unit carries a unique serial and a secret scratch code bound together with an HMAC-SHA256 signature.</li>
+    <li>Unknown serials and wrong codes are reported as <strong>counterfeit</strong>.</li>
+    <li>Genuine codes verified too many times or from many devices are flagged as <strong>clones</strong>.</li>
+  </ul>
+  <h3>Mitigation</h3>
+  <ul>
+    <li>Consumers file counterfeit reports with seller and purchase details.</li>
+    <li>Inspectors investigate, confirm or dismiss reports and see hot-spots.</li>
+    <li>Manufacturers recall batches and monitor suspicious activity on their dashboard.</li>
+  </ul>
+  <p class="muted small">Built with Django {{ django_version|default:"5" }} as an academic project.</p>
+</div>
+{% endblock %}

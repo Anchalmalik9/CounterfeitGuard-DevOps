@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ product.name }}{% endblock %}
+{% block content %}
+<div class="card form-narrow">
+  <h1>Delete “{{ product.name }}”?</h1>
+  <p>This will permanently delete the product and its <strong>{{ product.unit_count }}</strong> serialised units. Labels already printed will then verify as <span class="badge badge-bad">Counterfeit</span>.</p>
+  <form method="post">{% csrf_token %}
+    <div class="row"><button class="btn btn-danger">Yes, delete</button><a class="btn" href="{{ product.get_absolute_url }}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

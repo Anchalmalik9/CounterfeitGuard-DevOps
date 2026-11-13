@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Verify a product{% endblock %}
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <h1>Verify a product</h1>
+    {% if from_qr %}<p class="badge badge-info">QR label detected — confirm to run the check.</p>{% endif %}
+    <form method="post" action="{% url 'verification:verify' %}" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_fields.html" %}
+      <button class="btn btn-primary">Check authenticity</button>
+    </form>
+  </div>
+  <div class="card">
+    <h3>Where do I find these?</h3>
+    <ol>
+      <li>The <strong>serial number</strong> (CG-XXXXXXXXXX) is printed next to the QR code on the package.</li>
+      <li>The <strong>scratch code</strong> is hidden under the silver scratch panel.</li>
+      <li>Scanning the QR code with your phone camera fills both fields automatically.</li>
+    </ol>
+    <p class="muted small">Each verification is logged. A genuine label verified many times from different devices is a strong sign that it has been cloned.</p>
+    <a href="{% url 'verification:history' %}">See my recent checks →</a>
+  </div>
+</div>
+{% endblock %}

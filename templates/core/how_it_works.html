@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}How it works{% endblock %}
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <h1>How it works</h1>
+    <ol class="steps">
+      {% for title, text in steps %}
+        <li><strong>{{ title }}</strong><br><span class="muted">{{ text }}</span></li>
+      {% empty %}<li>No steps defined.</li>
+      {% endfor %}
+    </ol>
+  </div>
+  <div class="card">
+    <h3>Verdicts explained</h3>
+    <p><span class="badge badge-ok">✔ Genuine</span> Serial and code match and the label hasn't been over-used.</p>
+    <p><span class="badge badge-warn">⚠ Suspicious</span> The label is real but has been verified many times (possible clone) or the batch was recalled.</p>
+    <p><span class="badge badge-bad">✖ Counterfeit</span> The serial was never issued, or the scratch code is wrong.</p>
+    <a class="btn btn-primary" href="{% url 'verification:verify' %}">Try it now</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load cg_tags %}
+{% block title %}Report #{{ report.pk }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Report #{{ report.pk }}: {{ report.product_name }}</h1>
+  <span class="badge badge-{{ report.status|badge_class }}">{{ report.get_status_display }}</span>
+</div>
+<div class="grid grid-2">
+  <div class="card stack">
+    <p><strong>Serial:</strong> <span class="mono">{{ report.serial_number|default:"not provided" }}</span></p>
+    <p><strong>Seller:</strong> {{ report.seller_name }}</p>
+    <p><strong>Where:</strong> {{ report.purchase_location }} · <strong>When:</strong> {{ report.purchase_date|date:"d M Y" }}</p>
+    <p><strong>Price paid:</strong> ₹{{ report.price_paid }}</p>
+    <p><strong>Description:</strong><br>{{ report.description|linebreaksbr }}</p>
+    {% if report.scan %}<p><strong>Linked verification:</strong> <span class="badge badge-{{ report.scan.result|badge_class }}">{{ report.scan.get_result_display }}</span> (risk {{ report.scan.risk_score }})</p>{% endif %}
+    <p class="muted small">Filed by {{ report.reporter|default:"deleted user" }} on {{ report.created_at|date:"d M Y H:i" }}</p>
+  </div>
+  <div class="card">
+    <h3>Investigation</h3>
+    {% if form %}
+      <form method="post">{% csrf_token %}{% include "partials/form_fields.html" %}<button class="btn btn-primary">Save review</button></form>
+    {% else %}
+      <p>Assigned inspector: {{ report.assigned_to|default:"not yet assigned" }}</p>
+      <p>{{ report.inspector_notes|default:"No notes yet. We'll update this page as the investigation progresses."|linebreaksbr }}</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

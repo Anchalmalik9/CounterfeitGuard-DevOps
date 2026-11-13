@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}404 · Page not found{% endblock %}
+{% block content %}
+<div class="card" style="text-align:center;padding:60px 20px">
+  <div style="font-size:64px;font-weight:800;color:var(--muted)">404</div>
+  <h1>Page not found</h1>
+  <p class="muted">We couldn't find what you were looking for.{% if path %} <span class="mono">{{ path }}</span>{% endif %}</p>
+  <div class="row" style="justify-content:center">
+    <a class="btn btn-primary" href="{% url 'core:home' %}">Go home</a>
+    <a class="btn" href="{% url 'verification:verify' %}">Verify a product</a>
+  </div>
+</div>
+{% endblock %}

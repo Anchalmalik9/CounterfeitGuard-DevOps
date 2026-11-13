@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load cg_tags %}
+{% block title %}Inspector dashboard{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Inspector dashboard</h1>
+  <form method="get" class="row">
+    <select name="status" onchange="this.form.submit()">
+      <option value="all">All reports</option>
+      {% for value, label in status_choices %}<option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
+
+<div class="grid grid-stats" style="margin-bottom:18px">
+  {% for row in by_result %}
+    {% stat_card row.result|title row.n row.result|badge_class %}
+  {% empty %}{% stat_card "Verifications" 0 %}{% endfor %}
+</div>
+
+<div class="card table-wrap" style="margin-bottom:18px">
+  <h3>Reports</h3>
+  <table>
+    <tr><th>#</th><th>Product</th><th>Seller</th><th>Location</th><th>Reporter</th><th>Status</th></tr>
+    {% for r in page_obj %}
+    <tr><td><a href="{{ r.get_absolute_url }}">{{ r.pk }}</a></td><td>{{ r.product_name }}</td><td>{{ r.seller_name }}</td>
+        <td>{{ r.purchase_location }}</td><td>{{ r.reporter|default:"—" }}</td>
+        <td><span class="badge badge-{{ r.status|badge_class }}">{{ r.get_status_display }}</span></td></tr>
+    {% empty %}<tr><td colspan="6" class="muted">No reports in this state.</td></tr>{% endfor %}
+  </table>
+  {% include "partials/pagination.html" %}
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>Most-tried fake serials</h3>
+    <table>{% for row in counterfeit_serials %}<tr><td class="mono">{{ row.serial_entered|default:"(blank)" }}</td><td>{{ row.n }} attempts</td></tr>
+    {% empty %}<tr><td class="muted">None.</td></tr>{% endfor %}</table>
+  </div>
+  <div class="card">
+    <h3>Flagged units (likely cloned labels)</h3>
+    <table>{% for u in hot_units %}<tr><td class="mono">{{ u.serial_number }}</td><td>{{ u.product.name }}</td><td>{{ u.verify_count }} scans</td></tr>
+    {% empty %}<tr><td class="muted">None.</td></tr>{% endfor %}</table>
+  </div>
+</div>
+
+<div class="card" style="margin-top:18px">
+  <h3>Verifications – last 30 days</h3>
+  <table>
+    <tr><th>Day</th><th>Result</th><th>Count</th></tr>
+    {% for row in daily %}<tr><td>{{ row.day|date:"d M" }}</td><td><span class="badge badge-{{ row.result|badge_class }}">{{ row.result }}</span></td><td>{{ row.n }}</td></tr>
+    {% empty %}<tr><td colspan="3" class="muted">No data.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load cg_tags %}
+{% block title %}Result: {{ scan.get_result_display }}{% endblock %}
+{% block content %}
+<div class="grid grid-2">
+  <div class="verdict verdict-{{ scan.result|badge_class }}">
+    <div class="icon">{{ scan.result|result_icon }}</div>
+    <h1>{{ scan.get_result_display }}</h1>
+    <p>{{ scan.reason }}</p>
+    <p class="small" style="color:var(--muted)">Risk score {{ scan.risk_score }}/100 · {{ scan.risk_score|risk_level }} risk</p>
+    <div class="meter"><span style="width:{{ scan.risk_score }}%"></span></div>
+  </div>
+  <div class="card stack">
+    <h3>Details</h3>
+    <p><strong>Serial:</strong> <span class="mono">{{ scan.serial_entered }}</span></p>
+    {% if unit %}
+      <p><strong>Product:</strong> {{ unit.product.name }}</p>
+      <p><strong>Brand:</strong> {{ unit.product.manufacturer.company_name }}
+        {% if unit.product.manufacturer.is_verified %}<span class="badge badge-ok">verified</span>{% endif %}</p>
+      {% if scan.result != "counterfeit" %}
+      <p><strong>Batch:</strong> {{ unit.batch_number }} · <strong>Made:</strong> {{ unit.manufactured_on|date:"d M Y" }}</p>
+      <p><strong>MRP:</strong> ₹{{ unit.product.mrp }} <span class="muted small">— paid much less? Be careful.</span></p>
+      <p><strong>Times verified:</strong> {{ unit.verify_count }}</p>
+      {% endif %}
+    {% endif %}
+    <p class="muted small">Checked {{ scan.created_at|date:"d M Y, H:i" }}</p>
+    <div class="row">
+      {% if scan.result != "genuine" %}
+        <a class="btn btn-danger" href="{% url 'verification:report_create' %}?scan={{ scan.pk }}">Report this product</a>
+      {% endif %}
+      <a class="btn" href="{% url 'verification:verify' %}">Verify another</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Report a counterfeit{% endblock %}
+{% block content %}
+<div class="card form-narrow">
+  <h1>Report a counterfeit</h1>
+  {% if scan %}<p class="badge badge-{% if scan.result == 'counterfeit' %}bad{% else %}warn{% endif %}">Linked to verification #{{ scan.pk }} – {{ scan.get_result_display }}</p>{% endif %}
+  <p class="muted">Tell us where you bought it. Inspectors use these reports to track down counterfeit sellers.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "partials/form_fields.html" %}
+    <button class="btn btn-danger">Submit report</button>
+  </form>
+</div>
+{% endblock %}

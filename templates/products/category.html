@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ category.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ category.name }}</h1><a class="btn" href="{% url 'products:list' %}">← All products</a></div>
+<div class="grid grid-3">
+  {% for p in products %}
+  <div class="card"><h3><a href="{{ p.get_absolute_url }}">{{ p.name }}</a></h3>
+    <p class="muted small">{{ p.manufacturer }}</p><p><strong>₹{{ p.mrp }}</strong></p></div>
+  {% empty %}<p class="muted">No products in this category yet.</p>{% endfor %}
+</div>
+{% endblock %}

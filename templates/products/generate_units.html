@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Generate units{% endblock %}
+{% block content %}
+<div class="card form-narrow">
+  <h1>Generate units</h1>
+  <p class="muted">For <strong>{{ product.name }}</strong> ({{ product.sku }}). Each unit receives a unique serial number and secret scratch code. Currently {{ product.unit_count }} unit{{ product.unit_count|pluralize }}.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "partials/form_fields.html" %}
+    <button class="btn btn-primary">Generate</button>
+  </form>
+</div>
+{% endblock %}

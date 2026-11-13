@@ -1,0 +1,26 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.env
+db.sqlite3
+staticfiles/
+media/
+*.log
+.coverage
+htmlcov/
+.idea/
+.vscode/
+.DS_Store
+# Terraform (added later)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!example.tfvars
+# Python environment example
+!.env.example
+
+# Python bytecode
+*.pyo

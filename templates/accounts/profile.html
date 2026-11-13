@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load cg_tags %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Hi, {{ user.first_name|default:user.username }}</h1>
+    <p class="muted">
+      Roles: {% for g in groups %}<span class="badge badge-info">{{ g }}</span> {% empty %}<span class="muted">none</span>{% endfor %}
+      {% if user.is_superuser %}<span class="badge badge-bad">Superuser</span>{% endif %}
+    </p>
+  </div>
+  <div class="row">
+    {% if user.manufacturer %}<a class="btn" href="{% url 'accounts:manufacturer_setup' %}">Edit company</a>{% endif %}
+    <a class="btn" href="{% url 'accounts:password_change' %}">Change password</a>
+  </div>
+</div>
+
+<div class="grid grid-stats" style="margin-bottom:18px">
+  {% stat_card "Verifications this session" session_scans "ok" %}
+  {% stat_card "Logins this session" login_count %}
+  {% stat_card "Reports filed" reports|length "warn" %}
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>My verifications</h3>
+    <table>
+    {% for scan in scans %}
+      <tr><td class="mono"><a href="{{ scan.get_absolute_url }}">{{ scan.serial_entered }}</a></td>
+          <td><span class="badge badge-{{ scan.result|badge_class }}">{{ scan.get_result_display }}</span></td>
+          <td class="muted small">{{ scan.created_at|date:"d M Y, H:i" }}</td></tr>
+    {% empty %}<tr><td class="muted">No verifications yet.</td></tr>{% endfor %}
+    </table>
+  </div>
+  <div class="card">
+    <h3>My counterfeit reports</h3>
+    <table>
+    {% for r in reports %}
+      <tr><td><a href="{{ r.get_absolute_url }}">#{{ r.pk }} {{ r.product_name|truncatechars:30 }}</a></td>
+          <td><span class="badge badge-{{ r.status|badge_class }}">{{ r.get_status_display }}</span></td></tr>
+    {% empty %}<tr><td class="muted">No reports filed.</td></tr>{% endfor %}
+    </table>
+    <a class="btn btn-sm" href="{% url 'verification:report_create' %}">+ Report a fake</a>
+  </div>
+</div>
+{% endblock %}

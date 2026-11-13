@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load cg_tags %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ product.name }}</h1>
+    <p class="muted">{{ product.manufacturer.company_name }} · <span class="mono">{{ product.sku }}</span>
+      {% if product.category %} · <a href="{{ product.category.get_absolute_url }}">{{ product.category }}</a>{% endif %}</p>
+  </div>
+  {% if is_owner %}
+  <div class="row">
+    <a class="btn btn-primary" href="{% url 'products:generate_units' product.pk %}">+ Generate units</a>
+    <a class="btn" href="{% url 'products:labels' product.pk %}">Print labels</a>
+    <a class="btn" href="{% url 'products:export_csv' product.pk %}">Export CSV</a>
+    <a class="btn" href="{% url 'products:update' product.pk %}">Edit</a>
+    <a class="btn btn-danger" href="{% url 'products:delete' product.pk %}">Delete</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card stack">
+  <p>{{ product.description|linebreaksbr|default:"No description." }}</p>
+  <p><strong>MRP:</strong> ₹{{ product.mrp }} &nbsp; <strong>Status:</strong> {% if product.is_active %}<span class="badge badge-ok">Active</span>{% else %}<span class="badge badge-muted">Inactive</span>{% endif %}</p>
+  {% if not is_owner %}<p class="muted">Bought this product? <a href="{% url 'verification:verify' %}">Verify its authenticity</a>.</p>{% endif %}
+</div>
+
+{% if page_obj %}
+<div class="card" style="margin-top:18px">
+  <div class="page-head">
+    <h3 style="margin:0">Serialised units ({{ page_obj.paginator.count }})</h3>
+    <form method="get" class="row">
+      <select name="status" onchange="this.form.submit()">
+        <option value="">All statuses</option>
+        {% for value, label in status_choices %}<option value="{{ value }}" {% if value == current_status %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </form>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>Serial</th><th>Code</th><th>Batch</th><th>Status</th><th>Verified</th><th>Last verified</th></tr>
+    {% for u in page_obj %}
+    <tr>
+      <td class="mono"><a href="{{ u.get_absolute_url }}">{{ u.serial_number }}</a></td>
+      <td class="mono">{{ u.secret_code|mask }}</td>
+      <td>{{ u.batch_number }}</td>
+      <td><span class="badge badge-{{ u.status|badge_class }}">{{ u.get_status_display }}</span></td>
+      <td>{{ u.verify_count }}</td>
+      <td class="muted small">{{ u.last_verified_at|date:"d M Y H:i"|default:"never" }}</td>
+    </tr>
+    {% empty %}<tr><td colspan="6" class="muted">No units yet. <a href="{% url 'products:generate_units' product.pk %}">Generate some</a>.</td></tr>
+    {% endfor %}
+  </table></div>
+  {% include "partials/pagination.html" %}
+
+  {% if is_owner %}
+  <form method="post" action="{% url 'products:recall_batch' product.pk %}" class="row" style="margin-top:16px"
+        onsubmit="return confirm('Recall every unit in this batch?')">
+    {% csrf_token %}
+    <input type="text" name="batch_number" placeholder="Batch number to recall" style="max-width:260px">
+    <button class="btn btn-danger btn-sm">Recall batch</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

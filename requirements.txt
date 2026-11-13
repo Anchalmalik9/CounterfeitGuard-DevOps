@@ -1,0 +1,7 @@
+Django>=5.2,<5.3
+qrcode>=8.0
+whitenoise>=6.7
+python-dotenv>=1.0
+gunicorn>=22.0
+# PostgreSQL driver for production (Amazon RDS). Not needed for local SQLite.
+psycopg2-binary>=2.9

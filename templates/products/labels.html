@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Labels – {{ product.name }}{% endblock %}
+{% block content %}
+<div class="page-head no-print">
+  <div><h1>Printable labels</h1><p class="muted">{{ product.name }}{% if batch %} · batch {{ batch }}{% endif %} · showing up to 60 latest units. Hover a grey box to reveal the scratch code.</p></div>
+  <div class="row"><button class="btn btn-primary" onclick="window.print()">Print</button>
+    <a class="btn" href="{{ product.get_absolute_url }}">Back</a></div>
+</div>
+<div class="labels">
+  {% for u in units %}
+  <div class="label-card">
+    <img src="{% url 'products:unit_qr' u.serial_number %}" alt="QR for {{ u.serial_number }}" loading="lazy">
+    <div class="mono small"><strong>{{ u.serial_number }}</strong></div>
+    <div class="small">Code: <span class="scratch">{{ u.secret_code }}</span></div>
+    <div class="small" style="color:#555">{{ product.name|truncatechars:24 }} · {{ u.batch_number }}</div>
+  </div>
+  {% empty %}<p class="muted">No units to print.</p>{% endfor %}
+</div>
+{% endblock %}

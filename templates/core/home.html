@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load cg_tags %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <h1>Is your product genuine? Check in 5 seconds.</h1>
+    <p>CounterfeitGuard gives every product a cryptographically signed identity. Scan the QR or type the serial and scratch code to know instantly if it's real, suspicious or fake.</p>
+    <div class="row">
+      <a class="btn btn-primary" href="{% url 'verification:verify' %}">Verify a product</a>
+      <a class="btn" href="{% url 'core:how_it_works' %}">How it works</a>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Quick verify</h3>
+    <form method="get" action="{% url 'verification:verify' %}">
+      <div class="field"><label for="q-serial">Serial number</label>
+        <input id="q-serial" type="text" name="serial" placeholder="CG-XXXXXXXXXX"></div>
+      <button class="btn btn-primary">Continue →</button>
+      <span class="help">You'll be asked for the scratch code on the next screen.</span>
+    </form>
+  </div>
+</section>
+
+<section class="grid grid-stats" style="margin:12px 0 28px">
+  {% stat_card "Verified brands" stats.manufacturers %}
+  {% stat_card "Products protected" stats.products %}
+  {% stat_card "Units serialised" stats.units %}
+  {% stat_card "Verifications" stats.scans "ok" %}
+  {% stat_card "Fakes caught" stats.fakes_caught "bad" %}
+  {% stat_card "Reports filed" stats.reports "warn" %}
+</section>
+
+<section class="grid grid-2">
+  <div class="card">
+    <h3>Latest verifications</h3>
+    {% if recent_scans %}
+    <table>
+      {% for scan in recent_scans %}
+      <tr>
+        <td class="mono">{{ scan.serial_entered|default:"—" }}</td>
+        <td>{{ scan.unit.product.name|default:"Unknown product" }}</td>
+        <td><span class="badge badge-{{ scan.result|badge_class }}">{{ scan.result|result_icon }} {{ scan.get_result_display }}</span></td>
+        <td class="muted small">{{ scan.created_at|timesince }} ago</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="muted">No verifications yet — be the first!</p>{% endif %}
+  </div>
+  <div class="card">
+    <h3>For brands</h3>
+    <p class="muted">Register your company, add products and generate serialised, tamper-evident labels. Get alerts when cloned labels start appearing in the market.</p>
+    {% if is_manufacturer %}
+      <a class="btn btn-primary" href="{% url 'products:dashboard' %}">Open dashboard</a>
+    {% else %}
+      <a class="btn" href="{% url 'accounts:signup' %}">Register as a manufacturer</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

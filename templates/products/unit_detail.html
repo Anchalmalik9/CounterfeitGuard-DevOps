@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load cg_tags %}
+{% block title %}{{ unit.serial_number }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="mono">{{ unit.serial_number }}</h1>
+    <p class="muted"><a href="{{ unit.product.get_absolute_url }}">{{ unit.product.name }}</a> · batch {{ unit.batch_number }} · made {{ unit.manufactured_on|date:"d M Y" }}</p></div>
+  <span class="badge badge-{{ unit.status|badge_class }}">{{ unit.get_status_display }}</span>
+</div>
+<div class="grid grid-2">
+  <div class="card" style="text-align:center">
+    <img src="{% url 'products:unit_qr' unit.serial_number %}" alt="QR code" width="200" height="200">
+    <p class="small">Scratch code: <span class="scratch">{{ unit.secret_code }}</span></p>
+    <p class="small muted" style="word-break:break-all">{{ verify_url }}</p>
+  </div>
+  <div class="card">
+    <h3>Unit status</h3>
+    <form method="post">{% csrf_token %}{% include "partials/form_fields.html" %}<button class="btn btn-primary btn-sm">Update</button></form>
+    <p class="small muted" style="margin-top:14px">Verified {{ unit.verify_count }} time{{ unit.verify_count|pluralize }}.
+      First: {{ unit.first_verified_at|date:"d M Y H:i"|default:"never" }} · Last: {{ unit.last_verified_at|date:"d M Y H:i"|default:"never" }}</p>
+  </div>
+</div>
+<div class="card" style="margin-top:18px">
+  <h3>Scan history</h3>
+  <div class="table-wrap"><table>
+    <tr><th>When</th><th>Result</th><th>Risk</th><th>IP</th><th>Location</th><th>User</th></tr>
+    {% for s in scans %}
+    <tr><td class="small">{{ s.created_at|date:"d M Y H:i" }}</td>
+        <td><span class="badge badge-{{ s.result|badge_class }}">{{ s.get_result_display }}</span></td>
+        <td>{{ s.risk_score }}</td><td class="mono small">{{ s.ip_address|default:"—" }}</td>
+        <td>{{ s.location|default:"—" }}</td><td>{{ s.user|default:"anonymous" }}</td></tr>
+    {% empty %}<tr><td colspan="6" class="muted">Never verified.</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}

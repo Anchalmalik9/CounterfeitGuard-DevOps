@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load cg_tags %}
+{% block title %}My history{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>My verification history</h1>
+  <form method="post" action="{% url 'verification:clear_history' %}">{% csrf_token %}<button class="btn btn-sm">Clear history</button></form>
+</div>
+<div class="grid grid-2">
+  <div class="card">
+    <h3>This session <span class="badge badge-info">{{ verification_count }} check{{ verification_count|pluralize }}</span></h3>
+    <p class="muted small">Stored server-side in your Django session.</p>
+    <table>
+      {% for s in session_scans %}
+      <tr><td class="mono"><a href="{{ s.get_absolute_url }}">{{ s.serial_entered }}</a></td>
+          <td>{{ s.unit.product.name|default:"—" }}</td>
+          <td><span class="badge badge-{{ s.result|badge_class }}">{{ s.get_result_display }}</span></td></tr>
+      {% empty %}<tr><td class="muted">Nothing yet.</td></tr>{% endfor %}
+    </table>
+  </div>
+  <div class="card">
+    <h3>Recently checked serials</h3>
+    <p class="muted small">Stored in a browser cookie for 30 days.</p>
+    <ul>
+      {% for serial in recent_serials %}
+        <li class="mono"><a href="{% url 'verification:verify' %}?serial={{ serial|urlencode }}">{{ serial }}</a></li>
+      {% empty %}<li class="muted">No serials remembered.</li>{% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}
