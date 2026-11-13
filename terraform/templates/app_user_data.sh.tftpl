@@ -1,0 +1,61 @@
+#!/bin/bash
+# ---------------------------------------------------------------------------
+# App server bootstrap (runs once, as root, on first boot)
+#   - installs Docker + docker compose
+#   - authorises the Jenkins deploy key
+#   - writes /opt/counterfeit-guard/.env with production settings and secrets
+# Log: /var/log/user-data.log
+# ---------------------------------------------------------------------------
+set -euxo pipefail
+exec > >(tee /var/log/user-data.log) 2>&1
+export DEBIAN_FRONTEND=noninteractive
+
+hostnamectl set-hostname counterfeit-guard-app
+
+# 1 GB swap so small instances don't run out of memory
+if [ ! -f /swapfile ]; then
+  fallocate -l 1G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
+apt-get update -y
+apt-get install -y ca-certificates curl git docker.io docker-compose-v2
+systemctl enable --now docker
+usermod -aG docker ubuntu
+
+# Allow Jenkins to SSH in for deployments
+install -d -m 700 -o ubuntu -g ubuntu /home/ubuntu/.ssh
+echo "${deploy_public_key}" >> /home/ubuntu/.ssh/authorized_keys
+chown ubuntu:ubuntu /home/ubuntu/.ssh/authorized_keys
+chmod 600 /home/ubuntu/.ssh/authorized_keys
+
+# Application directory + production environment file
+install -d -m 750 -o ubuntu -g ubuntu /opt/counterfeit-guard /opt/counterfeit-guard/nginx
+
+cat > /opt/counterfeit-guard/.env <<'ENVFILE'
+DJANGO_DEBUG=False
+DJANGO_SECRET_KEY=${django_secret_key}
+DJANGO_ALLOWED_HOSTS=${allowed_hosts}
+DJANGO_CSRF_TRUSTED_ORIGINS=${csrf_trusted_origins}
+# Site is served over plain HTTP until a certificate is added
+DJANGO_SECURE_COOKIES=False
+DJANGO_SSL_REDIRECT=False
+DJANGO_HSTS_SECONDS=0
+DB_ENGINE=postgres
+DB_HOST=db
+DB_PORT=5432
+DB_NAME=${db_name}
+DB_USER=${db_user}
+DB_PASSWORD=${db_password}
+SEED_DEMO=${seed_demo}
+HTTP_PORT=80
+ENVFILE
+
+chown ubuntu:ubuntu /opt/counterfeit-guard/.env
+chmod 600 /opt/counterfeit-guard/.env
+
+# Pre-pull base images so the first deployment is faster
+docker pull postgres:16-alpine || true
+docker pull nginx:1.27-alpine || true
+
+echo "App server bootstrap complete – waiting for the first Jenkins deployment."
