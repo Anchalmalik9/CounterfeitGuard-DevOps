@@ -15,7 +15,7 @@ Every physical product gets a **cryptographically signed identity**. Buyers veri
 ![AWS](https://img.shields.io/badge/AWS-EC2%20%7C%20VPC-FF9900?logo=amazonaws&logoColor=white)
 ![Tests](https://img.shields.io/badge/tests-50%20passing-brightgreen)
 
-[Problem](#-the-problem) · [Goals](#-project-goals) · [Features](#-features) · [How detection works](#-how-detection-works) · [Architecture](#%EF%B8%8F-architecture) · [Ports](#-ports--network-map) · [Run locally](#-run-locally) · [Deploy to AWS](#%EF%B8%8F-deploy-to-aws-terraform--jenkins--docker) · [Syllabus](#-syllabus-coverage)
+[Problem](#-the-problem) · [Goals](#-project-goals) · [Features](#-features) · [How detection works](#-how-detection-works) · [Architecture](#%EF%B8%8F-architecture) · [Ports](#-ports--network-map) · [Run locally](#-run-locally) · [Deploy to AWS](#%EF%B8%8F-deploy-to-aws-terraform--jenkins--docker) · [DevOps](#-devops-toolchain)
 
 </div>
 
@@ -483,18 +483,59 @@ There are **50 tests** covering: serial/HMAC generation · the detection engine 
 
 ---
 
-## 📚 Syllabus coverage
+## 🚀 DevOps toolchain
 
-| Unit | Topic | Highlights in this project |
+The project is deployed with five DevOps tools.
+
+<table>
+<tr>
+<td align="center" width="20%"><img src="https://img.shields.io/badge/-Terraform-7B42BC?logo=terraform&logoColor=white&style=for-the-badge" alt="Terraform"/></td>
+<td align="center" width="20%"><img src="https://img.shields.io/badge/-AWS%20VPC-FF9900?logo=amazonaws&logoColor=white&style=for-the-badge" alt="AWS VPC"/></td>
+<td align="center" width="20%"><img src="https://img.shields.io/badge/-AWS%20EC2-FF9900?logo=amazonec2&logoColor=white&style=for-the-badge" alt="AWS EC2"/></td>
+<td align="center" width="20%"><img src="https://img.shields.io/badge/-Jenkins-D24939?logo=jenkins&logoColor=white&style=for-the-badge" alt="Jenkins"/></td>
+<td align="center" width="20%"><img src="https://img.shields.io/badge/-Docker-2496ED?logo=docker&logoColor=white&style=for-the-badge" alt="Docker"/></td>
+</tr>
+</table>
+
+| Tool | Role in this project | Configured in |
 |---|---|---|
-| I | Introduction to Django | `startproject`/`startapp`, 4 apps, `manage.py` + **custom commands** (`setup_roles`, `seed_demo`) |
-| II | Views & URLs | Function views, `HttpResponse`/`JsonResponse`/SVG/CSV, `<int:>`/`<slug:>` params, **regex URLs** for serials, custom error handlers |
-| III | Templates, Debugging, Testing | Template inheritance, DTL loops/conditions, **custom tags & filters**, logging + timing middleware, 50 tests |
-| IV | Forms | GET search vs POST verify, `Form` + `ModelForm`, **CSRF**, **POST-redirect-GET**, field + form validation |
-| V | Models, Migrations, Admin | 6 models with ForeignKey/OneToOne, ORM (`Q`, `F`, `annotate`), shell examples, Admin customisation, groups & permissions, SQLite/PostgreSQL config |
-| VI | Cookies, Sessions, Auth | Theme + recent-serials **cookies**, session history, sign-up, login/logout, `@login_required`, `@permission_required` |
+| **Terraform** | Creates the entire AWS setup from code (the VPC and both EC2 instances) with `terraform apply`, and removes it with `terraform destroy`. | [`terraform/`](terraform) |
+| **AWS VPC** | Private network `10.0.0.0/16` with 2 public subnets (for the EC2 instances), 2 private subnets, an internet gateway, route tables and security groups that control which ports are open. | [`terraform/vpc.tf`](terraform/vpc.tf), [`terraform/security.tf`](terraform/security.tf) |
+| **AWS EC2** | Two Ubuntu 24.04 instances inside the VPC: a **Jenkins server** (`t3.medium`) and an **App server** (`t3.small`) that runs the application in Docker. | [`terraform/compute.tf`](terraform/compute.tf) |
+| **Jenkins** | CI/CD pipeline that tests, builds and deploys the project to the App EC2 instance automatically. | [`Jenkinsfile`](Jenkinsfile) |
+| **Docker** | Packages the application into an image. The test stage must pass before the production image is built. On the App server it runs the app, the database and the web proxy as containers. | [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml) |
 
-👉 Full topic-by-topic mapping: **[docs/SYLLABUS_MAPPING.md](docs/SYLLABUS_MAPPING.md)** · ORM practice: **[docs/django_shell_examples.md](docs/django_shell_examples.md)**
+### How they work together
+
+```mermaid
+flowchart LR
+    T["Terraform"] -->|creates| V["AWS VPC"]
+    V --> J["EC2: Jenkins server"]
+    V --> A["EC2: App server"]
+    J -->|"1. test in Docker<br/>2. build Docker image<br/>3. deploy"| A
+    A --> L["🌍 Live application (port 80)"]
+```
+
+1. **Terraform** creates the **VPC** and launches two **EC2** instances inside it.
+2. **Jenkins** (on the first EC2 instance) runs the tests inside **Docker** and builds the Docker image.
+3. Jenkins sends the image to the App **EC2** instance over the VPC's private network and starts the containers.
+4. Jenkins checks the health endpoint, and the application is live on port 80.
+
+### Key commands
+
+```bash
+# Terraform: create / inspect / remove the VPC and EC2 instances
+terraform init && terraform plan && terraform apply
+terraform output
+terraform destroy
+
+# Docker
+docker build --target test .        # run the tests in Docker
+docker compose up --build           # run the app in Docker
+
+# Jenkins
+# Open the Jenkins job and click "Build Now"
+```
 
 ---
 
