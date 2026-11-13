@@ -230,7 +230,7 @@ counterfeit-detector/
 └── terraform/                  # AWS infrastructure
     ├── versions.tf             #   providers + default tags
     ├── variables.tf            #   all inputs (region, CIDRs, instance types…)
-    ├── network.tf              #   VPC, 2 public + 2 private subnets, IGW, route tables
+    ├── vpc.tf                  #   VPC, 2 public + 2 private subnets, IGW, route tables
     ├── security.tf             #   security groups (ports table above)
     ├── compute.tf              #   AMI, key pairs, secrets, Elastic IPs, App EC2, Jenkins EC2
     ├── outputs.tf              #   URLs, SSH commands, Jenkins unlock command
