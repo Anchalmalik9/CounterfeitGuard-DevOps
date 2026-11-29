@@ -1,9 +1,11 @@
-# ---------------------------------------------------------------------------
-# AMI: latest Ubuntu 24.04 LTS (Canonical)
-# ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------
+# Ubuntu 24.04 LTS AMI
+# ---------------------------------------------------------
+
 data "aws_ami" "ubuntu" {
   most_recent = true
-  owners      = ["099720109477"] # Canonical
+  owners      = ["099720109477"]
 
   filter {
     name   = "name"
@@ -14,13 +16,19 @@ data "aws_ami" "ubuntu" {
     name   = "virtualization-type"
     values = ["hvm"]
   }
+
+  filter {
+    name   = "architecture"
+    values = ["x86_64"]
+  }
 }
 
-# ---------------------------------------------------------------------------
+# ---------------------------------------------------------
 # SSH keys
-#   admin  : your key for `ssh ubuntu@...` (saved as <project>-key.pem next to this file)
-#   deploy : used only by Jenkins to SSH into the app server
-# ---------------------------------------------------------------------------
+# Admin key: used by you to SSH into both EC2 instances.
+# Deploy key: used by Jenkins to SSH into the app server.
+# ---------------------------------------------------------
+
 resource "tls_private_key" "admin" {
   algorithm = "ED25519"
 }
@@ -40,9 +48,10 @@ resource "tls_private_key" "deploy" {
   algorithm = "ED25519"
 }
 
-# ---------------------------------------------------------------------------
-# Application secrets (stored only in Terraform state and on the app server)
-# ---------------------------------------------------------------------------
+# ---------------------------------------------------------
+# Application secrets
+# ---------------------------------------------------------
+
 resource "random_password" "django_secret" {
   length           = 64
   special          = true
@@ -54,41 +63,70 @@ resource "random_password" "db" {
   special = false
 }
 
-# ---------------------------------------------------------------------------
-# Elastic IPs – stable public addresses that survive instance stop/start
-# ---------------------------------------------------------------------------
+# ---------------------------------------------------------
+# Elastic IP addresses
+# ---------------------------------------------------------
+
 resource "aws_eip" "app" {
   domain = "vpc"
-  tags   = { Name = "${local.name}-app-eip" }
+
+  tags = {
+    Name = "${local.name}-app-eip"
+  }
 }
 
 resource "aws_eip" "jenkins" {
   domain = "vpc"
-  tags   = { Name = "${local.name}-jenkins-eip" }
+
+  tags = {
+    Name = "${local.name}-jenkins-eip"
+  }
 }
 
+# ---------------------------------------------------------
+# Local configuration
+# ---------------------------------------------------------
+
 locals {
-  app_private_ip = cidrhost(var.public_subnet_cidrs[0], 10) # e.g. 10.0.1.10
-  app_public_url = var.domain_name != "" ? "http://${var.domain_name}" : "http://${aws_eip.app.public_ip}"
+  # Jenkins: first public subnet, 10.0.1.10
+  jenkins_private_ip = cidrhost(var.public_subnet_cidrs[0], 10)
+
+  # Application: second public subnet, 10.0.2.10
+  app_private_ip = cidrhost(var.public_subnet_cidrs[1], 10)
+
+  app_public_url = (
+    var.domain_name != ""
+    ? "http://${var.domain_name}"
+    : "http://${aws_eip.app.public_ip}"
+  )
 
   allowed_hosts = join(",", compact([
-    aws_eip.app.public_ip, var.domain_name, local.app_private_ip, "localhost", "127.0.0.1",
+    aws_eip.app.public_ip,
+    var.domain_name,
+    local.app_private_ip,
+    "localhost",
+    "127.0.0.1"
   ]))
 
   csrf_trusted_origins = join(",", compact([
     "http://${aws_eip.app.public_ip}",
     var.domain_name != "" ? "http://${var.domain_name}" : "",
-    var.domain_name != "" ? "https://${var.domain_name}" : "",
+    var.domain_name != "" ? "https://${var.domain_name}" : ""
   ]))
 }
 
-# ---------------------------------------------------------------------------
-# App server: Docker + docker compose (PostgreSQL, Django/gunicorn, Nginx)
-# ---------------------------------------------------------------------------
+# ---------------------------------------------------------
+# Application EC2 instance
+# Docker:
+#   - PostgreSQL
+#   - Django / Gunicorn
+#   - Nginx
+# ---------------------------------------------------------
+
 resource "aws_instance" "app" {
   ami                    = data.aws_ami.ubuntu.id
   instance_type          = var.app_instance_type
-  subnet_id              = aws_subnet.public[0].id
+  subnet_id              = aws_subnet.public[1].id
   private_ip             = local.app_private_ip
   vpc_security_group_ids = [aws_security_group.app.id]
   key_name               = aws_key_pair.admin.key_name
@@ -112,16 +150,17 @@ resource "aws_instance" "app" {
   }
 
   metadata_options {
-    http_tokens = "required" # IMDSv2 only
+    http_tokens = "required"
   }
 
-  # Don't recreate the server (and lose the database) when a newer AMI is published
-  # or the bootstrap script is edited.
   lifecycle {
     ignore_changes = [ami, user_data]
   }
 
-  tags = { Name = "${local.name}-app", Role = "app" }
+  tags = {
+    Name = "${local.name}-app"
+    Role = "app"
+  }
 }
 
 resource "aws_eip_association" "app" {
@@ -129,13 +168,16 @@ resource "aws_eip_association" "app" {
   allocation_id = aws_eip.app.id
 }
 
-# ---------------------------------------------------------------------------
-# Jenkins server: Jenkins (Java 21) + Docker for building images
-# ---------------------------------------------------------------------------
+# ---------------------------------------------------------
+# Jenkins EC2 instance
+# Jenkins + Java 21 + Docker
+# ---------------------------------------------------------
+
 resource "aws_instance" "jenkins" {
   ami                    = data.aws_ami.ubuntu.id
   instance_type          = var.jenkins_instance_type
-  subnet_id              = aws_subnet.public[1].id
+  subnet_id              = aws_subnet.public[0].id
+  private_ip             = local.jenkins_private_ip
   vpc_security_group_ids = [aws_security_group.jenkins.id]
   key_name               = aws_key_pair.admin.key_name
 
@@ -160,7 +202,10 @@ resource "aws_instance" "jenkins" {
     ignore_changes = [ami, user_data]
   }
 
-  tags = { Name = "${local.name}-jenkins", Role = "ci" }
+  tags = {
+    Name = "${local.name}-jenkins"
+    Role = "ci"
+  }
 }
 
 resource "aws_eip_association" "jenkins" {

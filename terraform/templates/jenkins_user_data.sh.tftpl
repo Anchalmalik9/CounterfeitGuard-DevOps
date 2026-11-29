@@ -1,57 +1,163 @@
 #!/bin/bash
-# ---------------------------------------------------------------------------
-# Jenkins server bootstrap (runs once, as root, on first boot)
-#   - installs Java 21, Jenkins (LTS), Docker, git
-#   - gives the jenkins user Docker access
-#   - drops the deploy key + deploy.env used by the Jenkinsfile
-# Log: /var/log/user-data.log
-# ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------
+# CounterfeitGuard Jenkins EC2 Bootstrap
+# Ubuntu 24.04 LTS
+#
+# Installs:
+#   - Java 21
+#   - Jenkins LTS
+#   - Docker
+#   - Docker Compose V2
+#   - Git
+#
+# Configures:
+#   - Jenkins Docker access
+#   - Jenkins deployment SSH private key
+#   - Application server deployment details
+#   - Persistent swap memory
+# ---------------------------------------------------------
+
 set -euxo pipefail
+
 exec > >(tee /var/log/user-data.log) 2>&1
+
 export DEBIAN_FRONTEND=noninteractive
+
+# ---------------------------------------------------------
+# 1. Set hostname
+# ---------------------------------------------------------
 
 hostnamectl set-hostname counterfeit-guard-jenkins
 
-# 2 GB swap – Docker builds + Jenkins can spike memory
+# ---------------------------------------------------------
+# 2. Configure 2 GB swap
+# ---------------------------------------------------------
+
 if [ ! -f /swapfile ]; then
-  fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  fallocate -l 2G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+fi
+
+if ! swapon --show | grep -q '/swapfile'; then
+  swapon /swapfile
+fi
+
+if ! grep -q '^/swapfile ' /etc/fstab; then
   echo '/swapfile none swap sw 0 0' >> /etc/fstab
 fi
 
-apt-get update -y
-# Java must be installed BEFORE Jenkins
-apt-get install -y ca-certificates curl wget git fontconfig openjdk-21-jre docker.io docker-compose-v2
+# ---------------------------------------------------------
+# 3. Install Java 21, Docker, Git and dependencies
+# ---------------------------------------------------------
 
-# Jenkins LTS repository (official signing key)
+apt-get update -y
+
+apt-get install -y \
+  ca-certificates \
+  curl \
+  git \
+  fontconfig \
+  openjdk-21-jre \
+  docker.io \
+  docker-compose-v2
+
+# ---------------------------------------------------------
+# 4. Add official Jenkins LTS repository
+# ---------------------------------------------------------
+
 install -d -m 0755 /etc/apt/keyrings
-wget -q -O /etc/apt/keyrings/jenkins-keyring.asc https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
+
+curl -fsSL \
+  https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key \
+  -o /etc/apt/keyrings/jenkins-keyring.asc
+
 echo "deb [signed-by=/etc/apt/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/" \
   > /etc/apt/sources.list.d/jenkins.list
+
+# ---------------------------------------------------------
+# 5. Install Jenkins LTS
+# ---------------------------------------------------------
+
 apt-get update -y
+
 apt-get install -y jenkins
 
+# ---------------------------------------------------------
+# 6. Enable Docker and configure permissions
+# ---------------------------------------------------------
+
 systemctl enable --now docker
+
 usermod -aG docker jenkins
+
 usermod -aG docker ubuntu
 
-# Deploy key (lets Jenkins SSH into the app server over the private VPC network)
-install -d -m 700 -o jenkins -g jenkins /var/lib/jenkins/.ssh
-echo "${deploy_private_key_b64}" | base64 -d > /var/lib/jenkins/.ssh/deploy_key
+# ---------------------------------------------------------
+# 7. Configure Jenkins deployment SSH private key
+# ---------------------------------------------------------
+
+install -d \
+  -m 700 \
+  -o jenkins \
+  -g jenkins \
+  /var/lib/jenkins/.ssh
+
+printf '%s' '${deploy_private_key_b64}' | base64 --decode \
+  > /var/lib/jenkins/.ssh/deploy_key
+
 chown jenkins:jenkins /var/lib/jenkins/.ssh/deploy_key
+
 chmod 600 /var/lib/jenkins/.ssh/deploy_key
 
-# Deployment target read by the Jenkinsfile
+# ---------------------------------------------------------
+# 8. Configure deployment target
+# ---------------------------------------------------------
+
 cat > /var/lib/jenkins/deploy.env <<'DEPLOYENV'
 APP_HOST=${app_private_ip}
 APP_USER=ubuntu
 APP_DIR=/opt/counterfeit-guard
 APP_PUBLIC_URL=${app_public_url}
 DEPLOYENV
+
 chown jenkins:jenkins /var/lib/jenkins/deploy.env
+
 chmod 640 /var/lib/jenkins/deploy.env
 
-# Restart so the jenkins user picks up the docker group
+# ---------------------------------------------------------
+# 9. Enable and restart Jenkins
+# ---------------------------------------------------------
+
 systemctl enable jenkins
+
 systemctl restart jenkins
 
-echo "Jenkins bootstrap complete. Unlock password: /var/lib/jenkins/secrets/initialAdminPassword"
+# ---------------------------------------------------------
+# 10. Verify installations
+# ---------------------------------------------------------
+
+java -version
+
+docker --version
+
+docker compose version
+
+dpkg-query -W jenkins
+
+swapon --show
+
+systemctl is-active docker
+
+systemctl is-active jenkins
+
+# ---------------------------------------------------------
+# 11. Bootstrap completion
+# ---------------------------------------------------------
+
+echo "CounterfeitGuard Jenkins bootstrap completed."
+
+echo "Jenkins initial administrator password:"
+
+echo "Run: sudo cat /var/lib/jenkins/secrets/initialAdminPassword"

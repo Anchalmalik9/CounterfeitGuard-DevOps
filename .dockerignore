@@ -1,24 +1,69 @@
+# ---------------------------------------------------------
+# Git and version control
+# ---------------------------------------------------------
+
 .git
 .gitignore
 .github
-**/__pycache__
+
+# ---------------------------------------------------------
+# Python and Django
+# ---------------------------------------------------------
+
+**/__pycache__/
 **/*.py[cod]
-.venv
-venv
-env
+.venv/
+venv/
+env/
 .env
+.env.*
+!.env.example
+
 db.sqlite3
-staticfiles
-media
+staticfiles/
+media/
+
 *.log
 .coverage
-htmlcov
-.idea
-.vscode
+htmlcov/
+.pytest_cache/
+
+# ---------------------------------------------------------
+# IDE and operating system
+# ---------------------------------------------------------
+
+.idea/
+.vscode/
 .DS_Store
-terraform
+Thumbs.db
+
+# ---------------------------------------------------------
+# Terraform and AWS deployment files
+# ---------------------------------------------------------
+
+terraform/
+terraform-backup-*/
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.pem
+id_rsa
+id_ed25519
+
+# ---------------------------------------------------------
+# Deployment configuration
+# ---------------------------------------------------------
+
 Jenkinsfile
 docker-compose*.yml
-nginx
-*.pem
-README.md
+nginx/
+
+# ---------------------------------------------------------
+# Backup and temporary files
+# ---------------------------------------------------------
+
+*backup*/
+*.bak
+*.tmp

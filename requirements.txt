@@ -1,7 +1,18 @@
+# Django framework
 Django>=5.2,<5.3
+
+# QR code generation
 qrcode>=8.0
+
+# Static file handling
 whitenoise>=6.7
+
+# Environment variable support
 python-dotenv>=1.0
+
+# Production WSGI server
 gunicorn>=22.0
-# PostgreSQL driver for production (Amazon RDS). Not needed for local SQLite.
+
+# PostgreSQL database driver
+# Used by the PostgreSQL Docker container in production.
 psycopg2-binary>=2.9

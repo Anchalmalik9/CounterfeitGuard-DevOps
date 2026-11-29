@@ -1,13 +1,16 @@
-# ---------------------------------------------------------------------------
-# VPC: 2 public subnets (Jenkins + App) and 2 private subnets (reserved for RDS)
-# ---------------------------------------------------------------------------
+
 data "aws_availability_zones" "available" {
   state = "available"
 }
 
 locals {
   name = "${var.project_name}-${var.environment}"
-  azs  = slice(data.aws_availability_zones.available.names, 0, 2)
+
+  azs = slice(
+    data.aws_availability_zones.available.names,
+    0,
+    2
+  )
 }
 
 resource "aws_vpc" "main" {
@@ -15,31 +18,31 @@ resource "aws_vpc" "main" {
   enable_dns_support   = true
   enable_dns_hostnames = true
 
-  tags = { Name = "${local.name}-vpc" }
+  tags = {
+    Name = "${local.name}-vpc"
+  }
 }
 
 resource "aws_internet_gateway" "main" {
   vpc_id = aws_vpc.main.id
-  tags   = { Name = "${local.name}-igw" }
+
+  tags = {
+    Name = "${local.name}-igw"
+  }
 }
 
 resource "aws_subnet" "public" {
-  count                   = length(var.public_subnet_cidrs)
+  count = 2
+
   vpc_id                  = aws_vpc.main.id
   cidr_block              = var.public_subnet_cidrs[count.index]
   availability_zone       = local.azs[count.index]
   map_public_ip_on_launch = true
 
-  tags = { Name = "${local.name}-public-${local.azs[count.index]}", Tier = "public" }
-}
-
-resource "aws_subnet" "private" {
-  count             = length(var.private_subnet_cidrs)
-  vpc_id            = aws_vpc.main.id
-  cidr_block        = var.private_subnet_cidrs[count.index]
-  availability_zone = local.azs[count.index]
-
-  tags = { Name = "${local.name}-private-${local.azs[count.index]}", Tier = "private" }
+  tags = {
+    Name = "${local.name}-public-${count.index + 1}"
+    Tier = "Public"
+  }
 }
 
 resource "aws_route_table" "public" {
@@ -50,23 +53,14 @@ resource "aws_route_table" "public" {
     gateway_id = aws_internet_gateway.main.id
   }
 
-  tags = { Name = "${local.name}-public-rt" }
+  tags = {
+    Name = "${local.name}-public-rt"
+  }
 }
 
 resource "aws_route_table_association" "public" {
-  count          = length(aws_subnet.public)
+  count = 2
+
   subnet_id      = aws_subnet.public[count.index].id
   route_table_id = aws_route_table.public.id
-}
-
-# Private subnets get a route table with only the local VPC route (no internet).
-resource "aws_route_table" "private" {
-  vpc_id = aws_vpc.main.id
-  tags   = { Name = "${local.name}-private-rt" }
-}
-
-resource "aws_route_table_association" "private" {
-  count          = length(aws_subnet.private)
-  subnet_id      = aws_subnet.private[count.index].id
-  route_table_id = aws_route_table.private.id
 }

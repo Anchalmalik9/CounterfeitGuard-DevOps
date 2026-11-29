@@ -1,15 +1,51 @@
-# Copy to terraform.tfvars and edit. terraform.tfvars is git-ignored.
+# ---------------------------------------------------------
+# CounterfeitGuard - Example Terraform Variables
+#
+# Copy this file to terraform.tfvars.
+# Replace the example IP addresses with your actual public IP.
+# Never commit terraform.tfvars to Git.
+# ---------------------------------------------------------
 
-aws_region   = "ap-south-1"
+# AWS configuration
+
+aws_region   = "ap-southeast-2"
 project_name = "counterfeit-guard"
 environment  = "dev"
 
-# Find your IP with:  curl -s https://checkip.amazonaws.com
+# ---------------------------------------------------------
+# Administrator access
+#
+# Replace both example addresses with your public IPv4 /32.
+# Example: 198.51.100.10/32
+# ---------------------------------------------------------
+
 admin_cidr           = "203.0.113.25/32"
-jenkins_allowed_cidr = "0.0.0.0/0" # keep open if you use GitHub webhooks
+jenkins_allowed_cidr = "203.0.113.25/32"
 
-jenkins_instance_type = "t3.medium"
-app_instance_type     = "t3.small"
+# ---------------------------------------------------------
+# EC2 configuration
+# ---------------------------------------------------------
 
-# domain_name = "counterfeitguard.example.com"
+jenkins_instance_type = "c7i-flex.large"
+app_instance_type     = "c7i-flex.large"
+
+# ---------------------------------------------------------
+# Storage configuration
+# ---------------------------------------------------------
+
+jenkins_volume_size = 30
+app_volume_size     = 25
+
+# ---------------------------------------------------------
+# Application configuration
+# ---------------------------------------------------------
+
+db_name = "counterfeit_guard"
+db_user = "cg_user"
+
 seed_demo = true
+
+# Optional domain name.
+# Leave empty to use the application Elastic IP.
+
+domain_name = ""
